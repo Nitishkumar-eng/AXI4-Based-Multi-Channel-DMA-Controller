@@ -1,0 +1,36 @@
+name: Pravaha DMA regression
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: python3 regress.py
+  uvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - uses: actions/checkout@v4
+        with:
+          repository: accellera-official/uvm-core
+          ref: 78c06547a2a0a29b3dc9dcafae62b75b2ff61544
+          path: uvm-core
+      - name: Compile the UVM test
+        run: |
+          verilator --binary --timing -j 2 -Wno-fatal --top-module uvm_top_dma \
+            +define+UVM_NO_DPI +incdir+uvm-core/src uvm-core/src/uvm_pkg.sv \
+            rtl/pravaha_dma.sv tb/dma_fixture.sv uvm/uvm_top.sv
+      - name: Run the UVM sequence and check the report
+        run: |
+          set -o pipefail
+          obj_dir/Vuvm_top_dma +seed=17 | tee uvm.log
+          grep -Eq 'UVM_ERROR *: *0' uvm.log
+          grep -Eq 'UVM_FATAL *: *0' uvm.log
+          grep -F 'scenario[7] hits=1' uvm.log
