@@ -1,6 +1,32 @@
-# Pravaha (AXI-MCDE)
+# AXI4-Based Multi-Channel DMA Controller
+
+**Pravaha (AXI-MCDE)**
 
 Pravaha is a parameterized memory-to-memory DMA controller. Clients can submit commands on several channels in the same clock cycle. A round-robin scheduler grants one burst at a time so a large copy yields to other queued channels. A single on-chip burst buffer decouples read data from the write channels.
+
+## Simulation waveforms
+
+These are rising-edge samples from the self-checking Icarus testbench. A transfer occurs when VALID and READY are both high at the same edge. Both scenarios passed the memory and completion checks.
+
+### Single-word copy
+
+Channel 0 copies four bytes from `0x0040` to `0x2000`. Follow the read address (AR), read data (R), write address and data (AW/W), then write response (B). The completion pulse follows the accepted response by one clock.
+
+![Single-word AXI4 transfer with command, five AXI channels and completion](docs/waveforms/single-word.svg)
+
+### Source boundary and write backpressure
+
+A 44-byte copy starts at `0x0FF8`. Only two words fit before the 4 KiB boundary. The memory accepts both write data beats while it holds AWREADY low. The next read starts at `0x1000`. The figure shows the first 25 sampled edges of this transfer.
+
+![Two-beat burst ending at the source page boundary with write data accepted before address](docs/waveforms/boundary-split.svg)
+
+To inspect the full-resolution waveform in GTKWave, run the following from the repository root. Use `+case=0` for the single-word copy or `+case=1` for the boundary split.
+
+```sh
+iverilog -g2012 -s tb_waveform -o /tmp/pravaha-wave.vvp rtl/pravaha_dma.sv tb/dma_fixture.sv tb/tb_waveform.sv
+vvp /tmp/pravaha-wave.vvp +case=1 +seed=17 +dump
+gtkwave pravaha.vcd
+```
 
 ## Interface and integration
 
