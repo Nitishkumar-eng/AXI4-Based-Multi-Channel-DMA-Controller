@@ -11,6 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y iverilog
       - run: python3 regress.py
+      - name: Capture checked waveform samples
+        run: |
+          iverilog -g2012 -s tb_waveform -o /tmp/wave.vvp rtl/pravaha_dma.sv tb/dma_fixture.sv tb/tb_waveform.sv
+          vvp /tmp/wave.vvp +case=0 +seed=17
+          vvp /tmp/wave.vvp +case=1 +seed=17
   uvm:
     runs-on: ubuntu-latest
     timeout-minutes: 25
