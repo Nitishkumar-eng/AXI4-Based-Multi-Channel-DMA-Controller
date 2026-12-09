@@ -2,9 +2,28 @@
 
 **Pravaha (AXI-MCDE)**
 
-Pravaha is a parameterized memory-to-memory DMA controller. Clients can submit commands on several channels in the same clock cycle. A round-robin scheduler grants one burst at a time so a large copy yields to other queued channels. A single on-chip burst buffer decouples read data from the write channels.
+Pravaha is a parameterized memory-to-memory DMA controller. Clients can submit commands on several channels in the same clock cycle. A round-robin scheduler grants one burst at a time so a large copy yields to other queued channels. Two burst buffers overlap reads and writes.
 
-## Simulation waveforms
+## Architecture
+
+```mermaid
+flowchart TD
+    C[Per-channel command slots] --> G[Round-robin grant]
+    G --> S[Limit by length and both 4 KiB boundaries]
+    S --> R[AR and R controller]
+    R --> A[Ping bank]
+    R --> B[Pong bank]
+    A --> W[Independent AW and W handshakes]
+    B --> W
+    W --> D[B response and retirement]
+    D --> C
+```
+
+One bank fills while the other drains. Each handoff saves the destination, channel and length for the writer. A stalled response prevents bank reuse. A failed write discards a younger read from the same command after draining any outstanding AXI read. Other channels retain their work.
+
+[Performance comparison and synthesis report](docs/results.md) · [Regression runs](../../actions)
+
+## Simulation waveforms (original single-bank design)
 
 These are rising-edge samples from the self-checking Icarus testbench. A transfer occurs when VALID and READY are both high at the same edge. Both scenarios passed the memory and completion checks.
 
@@ -37,7 +56,7 @@ The default configuration has four channels, 32-bit byte addresses, 32-bit data 
 | cmd_valid, cmd_ready | Per-channel handshake. Hold the command stable until accepted. Each channel holds one command until retirement. |
 | cmd_src, cmd_dst, cmd_bytes | Three packed buses, 32 bits per channel. Channel zero uses bits 31–0. Addresses and positive byte counts must be multiples of four. |
 | done, error | Per-channel one-cycle completion pulses. Invalid alignment, zero length and 32-bit address wrap produce error without bus traffic. Latch pulses if software needs sticky status. |
-| m_ar*, m_r*, m_aw*, m_w*, m_b* | Single-ID AXI4 manager, INCR bursts, full-width transfers, one burst in flight. AW and W handshake independently. Tie optional request attributes and fixed ID outputs to integration-appropriate constants. |
+| m_ar*, m_r*, m_aw*, m_w*, m_b* | Single-ID AXI4 manager, INCR bursts, full-width transfers, up to one read and one write in flight. AW and W handshake independently. Tie optional request attributes and fixed ID outputs to integration-appropriate constants. |
 
 Provide ordinary memory with disjoint source and destination ranges and avoid races between channels. The streaming forward copy does not implement memmove semantics. The command interface can connect to a processor through a separate register block.
 
@@ -46,7 +65,7 @@ Provide ordinary memory with disjoint source and destination ranges and avoid ra
 1. Capture the descriptor and select a pending channel, starting at the arbitration cursor.
 2. Limit the burst by remaining bytes, buffer depth and distance to **both** next 4 KiB boundaries.
 3. Issue AR and collect R beats through RLAST. A failing read response drains the burst and aborts before writing it.
-4. Present AW and buffered W independently. After the B response, advance both addresses and re-arbitrate, retire successfully, or signal an error. Earlier successful bursts stay committed. A slave may have modified memory before reporting a write error.
+4. Present AW and buffered W independently. Advance addresses at bank handoff so the next read can start. Retire the final burst only after its B response. Earlier successful bursts stay committed. A slave may have modified memory before reporting a write error.
 
 ## Regression
 
@@ -60,7 +79,7 @@ From this directory, run `python3 regress.py` with Icarus Verilog and vvp on PAT
 | 3 | Three concurrent commands, interleaved at burst boundaries |
 | 4 | Zero count, unaligned source, non-word count |
 | 5 | Read error midway through second burst, no writes for failing burst |
-| 6 | Write error on second burst, no subsequent traffic |
+| 6 | Write error on second burst, third read prefetched and discarded, no third write |
 | 7 | Source/destination wraparound and unaligned destination |
 
 Coverage counts completed, checked scenarios. It is distinct from line, toggle and exhaustive AXI protocol coverage.

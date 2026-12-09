@@ -1,0 +1,32 @@
+3. Executing CHECK pass (checking for obvious problems).
+Checking module pravaha_dma...
+Found and reported 0 problems.
+
+4. Printing statistics.
+
+=== pravaha_dma ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     2057 wires
+    10428 wire bits
+      105 public wires
+     2176 public wire bits
+       34 ports
+      576 port bits
+     7689 cells
+     1800   $_AND_
+     1408   $_DFFE_PP_
+        3   $_DFF_P_
+     2346   $_MUX_
+      388   $_NOT_
+     1046   $_OR_
+       81   $_SDFFE_PN0P_
+        2   $_SDFFE_PN1P_
+       12   $_SDFF_PN0_
+        4   $_SDFF_PP0_
+      599   $_XOR_
+
+End of script. Logfile hash: 173473ad60, time: 1.82s, user: 1.83s, system: 0.00s
+Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 21% 40x opt_expr (0 sec), 15% 27x opt_clean (0 sec), ...

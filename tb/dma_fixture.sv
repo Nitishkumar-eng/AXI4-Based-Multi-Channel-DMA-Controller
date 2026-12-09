@@ -30,6 +30,7 @@ module dma_fixture;
     pravaha_dma #(.CHANNELS(C), .MAX_BEATS(B)) dut(.*);
 
     reg [31:0] mem[0:WORDS-1], expected_mem[0:WORDS-1], payload[0:B-1];
+    integer overlap;
     integer ra,wa,rleft,awbeats,nw,j,reads,writes,fail_read_at,fail_write_at;
     integer src_log[0:255],size_log[0:255];
     integer hits[0:7];
@@ -40,9 +41,10 @@ module dma_fixture;
     always @(posedge clk) begin
         if (!rst_n) begin
             m_rvalid<=0; m_bvalid<=0; reading<=0; got_aw<=0; got_last<=0;
-            nw<=0; reads<=0; writes<=0; seen_done<=0; seen_error<=0;
+            overlap<=0; nw<=0; reads<=0; writes<=0; seen_done<=0; seen_error<=0;
             ar_stall<=0; aw_stall<=0; w_stall<=0;
         end else begin
+            if (m_rready && (m_wvalid || m_awvalid || m_bready)) overlap<=overlap+1;
             if ((seen_done|seen_error) & (done|error) || (done & error))
                 $fatal(1,"duplicate completion");
             seen_done<=seen_done|done;
@@ -161,8 +163,10 @@ module dma_fixture;
                 end
                 4,7: if (reads!=0 || writes!=0) $fatal;
                 5: if (reads!=2 || writes!=1) $fatal;
-                6: if (reads!=2 || writes!=2) $fatal;
+                6: if (reads!=3 || writes!=2) $fatal;
             endcase
+            if (id==3 && overlap==0) $fatal(1,"no read/write overlap");
+            $display("METRIC case=%0d cycles=%0d overlap=%0d",id,cycles,overlap);
             hits[id]=hits[id]+1;
         end
     endtask

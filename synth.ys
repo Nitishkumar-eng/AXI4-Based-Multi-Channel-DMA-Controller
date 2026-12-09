@@ -1,0 +1,4 @@
+read_verilog -sv rtl/pravaha_dma.sv
+synth -noabc -top pravaha_dma
+check -assert
+stat
