@@ -5,6 +5,19 @@ module uvm_top_dma;
     `include "uvm_macros.svh"
     dma_fixture fixture();
 
+    // Keep timed signal drives in a static module process. The UVM driver
+    // retires an item only after the fixture has checked the memory image.
+    mailbox #(int) requests = new();
+    mailbox #(int) responses = new();
+    initial begin : bus_agent
+        int id;
+        forever begin
+            requests.get(id);
+            fixture.run_case(id);
+            responses.put(id);
+        end
+    end
+
     class dma_scenario extends uvm_sequence_item;
         `uvm_object_utils(dma_scenario)
         int unsigned scenario_id;
@@ -28,9 +41,13 @@ module uvm_top_dma;
         `uvm_component_utils(dma_driver)
         function new(string name,uvm_component parent); super.new(name,parent); endfunction
         task run_phase(uvm_phase phase);
+            int completed;
             forever begin
                 seq_item_port.get_next_item(req);
-                fixture.run_case(req.scenario_id);
+                requests.put(req.scenario_id);
+                responses.get(completed);
+                if (completed != req.scenario_id)
+                    `uvm_fatal("ORDER", "Mismatched scenario response")
                 seq_item_port.item_done();
             end
         endtask
