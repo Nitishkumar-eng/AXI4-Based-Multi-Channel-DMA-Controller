@@ -1,0 +1,13 @@
+name: Portable DMA regression and synthesis
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y python3 iverilog yosys=0.52-2
+      - run: python3 regress.py
+      - run: yosys -p 'read_verilog -sv rtl/pravaha_dma.sv; synth -top pravaha_dma; check -assert; stat'
