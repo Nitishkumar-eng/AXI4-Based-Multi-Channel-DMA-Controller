@@ -4,6 +4,14 @@
 
 Pravaha is a parameterized memory-to-memory DMA controller. Clients can submit commands on several channels in the same clock cycle. A round-robin scheduler grants one burst at a time so a large copy yields to other queued channels. Two burst buffers overlap reads and writes.
 
+[Architecture](#architecture) · [Transfer lifecycle](#transfer-lifecycle) · [UVM](#uvm-entry-point) · [CI](https://github.com/Nitishkumar-eng/AXI4-Based-Multi-Channel-DMA-Controller/actions) · [Releases](https://github.com/Nitishkumar-eng/AXI4-Based-Multi-Channel-DMA-Controller/releases) · [MIT](LICENSE)
+
+| Verification | Details |
+|---|---|
+| [Run locally](#regression) | `python3 regress.py` after setup |
+| Regression | Eight scenarios per seed across four seeds, plus a separate UVM run. |
+| Scope | Round-robin scheduling arbitrates bursts. The original single-bank traces are historical examples. |
+
 ## Architecture
 
 ```mermaid
