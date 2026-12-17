@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 146" width="880" height="146" role="img" aria-labelledby="title">
+  <title id="title">Pravaha DMA · 30.4% fewer RTL cycles</title>
+  <rect width="880" height="146" rx="12" fill="#10283e"/>
+  <path d="M0 117H18L32 103H48M0 127H24L38 113H48M0 137H30L44 123H48" fill="none" stroke="#46748a" stroke-width="2"/>
+  <path d="M542 0V28L568 54V92L542 118V146M556 0V22L582 48V98L556 124V146" fill="none" stroke="#36556e" stroke-width="2"/>
+  <circle cx="568" cy="74" r="5" fill="#7bdcc8"/>
+  <g font-family="Arial, Liberation Sans, sans-serif">
+    <text x="54" y="47" fill="#94e2d3" font-size="20" font-weight="bold" letter-spacing="2">AXI4 DATA MOVEMENT</text>
+    <text x="53" y="103" fill="#fafcfe" font-size="43" font-weight="bold">Pravaha DMA</text>
+    <text x="723" y="73" text-anchor="middle" fill="#f5fcff" font-size="42" font-weight="bold">30.4%</text>
+    <text x="723" y="108" text-anchor="middle" fill="#c1d9ea" font-size="21">fewer RTL cycles</text>
+  </g>
+</svg>
